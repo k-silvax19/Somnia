@@ -44,7 +44,7 @@ public sealed class ComunidadeTests
     {
         var pagina = new PaginaAvaliacoesDto([], 20, 0, 0);
         var repositorio = new Mock<IRepositorioAvaliacao>(MockBehavior.Strict);
-        repositorio.Setup(x => x.ListarDescobertaAsync(20, 0, CancellationToken.None)).ReturnsAsync(pagina);
+        repositorio.Setup(x => x.ListarDescobertaAsync(Guid.Empty, 20, 0, CancellationToken.None)).ReturnsAsync(pagina);
         var resultado = await new ListarDescobertaQueryHandler(repositorio.Object)
             .Handle(new(20, 0), CancellationToken.None);
         Assert.True(resultado.IsSuccess);

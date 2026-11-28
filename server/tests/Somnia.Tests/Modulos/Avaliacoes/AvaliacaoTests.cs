@@ -89,7 +89,7 @@ public sealed class AvaliacaoTests
         Avaliacao? salva = null;
         repositorio.Setup(x => x.CriarAsync(It.IsAny<Avaliacao>(), Ct))
             .Callback<Avaliacao, CancellationToken>((a, _) => salva = a).ReturnsAsync(!conflito);
-        repositorio.Setup(x => x.ObterAsync(It.IsAny<Guid>(), Ct))
+        repositorio.Setup(x => x.ObterAsync(It.IsAny<Guid>(), Usuario, Ct))
             .ReturnsAsync(() => Dto(salva!.Id));
         var catalogo = Catalogo();
         var resultado = await new CriarAvaliacaoCommandHandler(repositorio.Object, catalogo.Object)

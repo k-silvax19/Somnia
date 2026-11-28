@@ -38,7 +38,7 @@ describe('route guards', () => {
     auth.ensureSession.mockResolvedValue(null);
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/inicio', LoginPage);
-    expect(TestBed.inject(Router).url).toBe('/entrar');
+    expect(TestBed.inject(Router).url).toBe('/entrar?returnUrl=%2Finicio');
     expect(harness.routeNativeElement?.textContent ?? '').not.toContain('private');
   });
 
@@ -72,6 +72,6 @@ describe('route guards', () => {
     const harness = await RouterTestingHarness.create('/inicio');
     auth.ensureSession.mockResolvedValue(null);
     await harness.navigateByUrl('/protected-child', LoginPage);
-    expect(TestBed.inject(Router).url).toBe('/entrar');
+    expect(TestBed.inject(Router).url).toBe('/entrar?returnUrl=%2Fprotected-child');
   });
 });

@@ -307,7 +307,8 @@ public sealed class SpotifyTests
         values["Spotify:ClientSecret"] = "fixture-secret";
         using var services = new ServiceCollection().AddMusicCatalogServices(
             new ConfigurationBuilder().AddInMemoryCollection(values).Build(), false).BuildServiceProvider();
-        Assert.IsType<ProvedorCatalogoSpotify>(services.GetRequiredService<IMusicCatalogProvider>());
+        Assert.IsType<ProvedorCatalogoComCache>(services.GetRequiredService<IMusicCatalogProvider>());
+        Assert.NotNull(services.GetRequiredService<ProvedorCatalogoSpotify>());
         var handler = services.GetRequiredService<IHttpMessageHandlerFactory>().CreateHandler(SpotifyClient.ApiClient);
         while (handler is DelegatingHandler delegating) handler = delegating.InnerHandler!;
         Assert.False(Assert.IsType<SocketsHttpHandler>(handler).AllowAutoRedirect);
