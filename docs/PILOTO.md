@@ -54,6 +54,11 @@ publica arquivos em um host estático.
 | Grupo piloto, canal de feedback e responsável por retirada de conteúdo | A definir |
 
 Nenhuma dessas decisões deve ser inferida do ambiente local. Antes de receber
-participantes reais, verificar o fluxo completo com HTTPS, PostgreSQL,
-RabbitMQ/Worker e Spotify no ambiente de destino, incluindo upload de avatar,
-falhas externas, backup e restauração.
+participantes reais, verificar o fluxo completo com HTTPS, PostgreSQL (Neon)
+e Spotify no ambiente de destino, incluindo upload de avatar, falhas externas,
+backup e restauração. O deploy atual publica somente a API, que normaliza o
+avatar na própria requisição; RabbitMQ e o Worker não são usados no Azure.
+
+Os workflows de deploy referenciam actions por SHA completo (comentário com a
+versão). Ao atualizar uma action, resolva o SHA da nova tag no repositório
+oficial e revise a mudança antes de trocar a referência.
