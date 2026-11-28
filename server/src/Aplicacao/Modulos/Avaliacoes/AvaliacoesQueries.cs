@@ -63,7 +63,7 @@ public sealed class ListarAvaliacoesItemQueryHandler(IRepositorioAvaliacao repos
             .Concat(RegrasAvaliacao.ValidarOrdenacao(query.Sort)).ToArray();
         if (erros.Length > 0)
             return Result.Fail<AvaliacoesItemDto>(Erros.Validacao(erros));
-        var ordenacao = query.Sort == "popular" ? OrdenacaoAvaliacoes.MaisCurtidas : OrdenacaoAvaliacoes.Recentes;
+        var ordenacao = RegrasAvaliacao.InterpretarOrdenacao(query.Sort);
         return Result.Ok(ordenacao == OrdenacaoAvaliacoes.Recentes
             ? await repositorio.ListarItemAsync(query.Item, query.UsuarioId, query.Limit, query.Offset, ct)
             : await repositorio.ListarItemAsync(query.Item, query.UsuarioId, query.Limit,

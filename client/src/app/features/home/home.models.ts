@@ -6,6 +6,14 @@ export interface Page<T> {
   hasMore: boolean;
 }
 
+export type ReviewSort = 'popular' | 'recent' | 'top';
+
+export const reviewSortOptions: readonly { value: ReviewSort; label: string }[] = [
+  { value: 'popular', label: 'Mais curtidas' },
+  { value: 'recent', label: 'Mais recentes' },
+  { value: 'top', label: 'Maior nota' },
+];
+
 export interface MusicReference {
   provider: string;
   type: 'album' | 'track';

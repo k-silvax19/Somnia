@@ -89,13 +89,21 @@ public sealed class RepositorioAvaliacaoEmOrm(SomniaDbContext db, ILookupNormali
         ReferenciaItem item, Guid usuarioId, int limit, int offset, CancellationToken ct) =>
         ListarItemAsync(item, usuarioId, limit, offset, OrdenacaoAvaliacoes.Recentes, ct);
 
-    public Task<PaginaAvaliacoesDto> ListarFeedAsync(Guid usuarioId, int limit, int offset, CancellationToken ct) =>
+    public Task<PaginaAvaliacoesDto> ListarFeedAsync(Guid usuarioId, int limit, int offset,
+        OrdenacaoAvaliacoes ordenacao, CancellationToken ct) =>
         PaginarAsync(db.Avaliacoes.AsNoTracking().Where(avaliacao => db.RelacoesSeguir.Any(
             relacao => relacao.SeguidorId == usuarioId && relacao.SeguidoId == avaliacao.UsuarioId)),
-            usuarioId, limit, offset, OrdenacaoAvaliacoes.Recentes, ct);
+            usuarioId, limit, offset, ordenacao, ct);
+
+    public Task<PaginaAvaliacoesDto> ListarFeedAsync(Guid usuarioId, int limit, int offset, CancellationToken ct) =>
+        ListarFeedAsync(usuarioId, limit, offset, OrdenacaoAvaliacoes.Recentes, ct);
+
+    public Task<PaginaAvaliacoesDto> ListarDescobertaAsync(Guid usuarioId, int limit, int offset,
+        OrdenacaoAvaliacoes ordenacao, CancellationToken ct) =>
+        PaginarAsync(db.Avaliacoes.AsNoTracking(), usuarioId, limit, offset, ordenacao, ct);
 
     public Task<PaginaAvaliacoesDto> ListarDescobertaAsync(Guid usuarioId, int limit, int offset, CancellationToken ct) =>
-        PaginarAsync(db.Avaliacoes.AsNoTracking(), usuarioId, limit, offset, OrdenacaoAvaliacoes.Recentes, ct);
+        ListarDescobertaAsync(usuarioId, limit, offset, OrdenacaoAvaliacoes.Recentes, ct);
 
     public Task<PaginaAvaliacoesDto> ListarDescobertaAsync(int limit, int offset, CancellationToken ct) =>
         ListarDescobertaAsync(Guid.Empty, limit, offset, ct);
@@ -159,13 +167,20 @@ public sealed class RepositorioAvaliacaoEmOrm(SomniaDbContext db, ILookupNormali
         int limit, int offset, OrdenacaoAvaliacoes ordenacao, CancellationToken ct)
     {
         var total = await consulta.CountAsync(ct);
-        var ordenada = ordenacao == OrdenacaoAvaliacoes.MaisCurtidas
-            ? consulta.OrderByDescending(avaliacao => db.CurtidasAvaliacoes
+        var ordenada = ordenacao switch
+        {
+            OrdenacaoAvaliacoes.MaisCurtidas => consulta.OrderByDescending(avaliacao => db.CurtidasAvaliacoes
                     .Count(curtida => curtida.AvaliacaoId == avaliacao.Id))
                 .ThenByDescending(avaliacao => avaliacao.CreatedAt)
-                .ThenByDescending(avaliacao => avaliacao.Id)
-            : consulta.OrderByDescending(avaliacao => avaliacao.CreatedAt)
-                .ThenByDescending(avaliacao => avaliacao.Id);
+                .ThenByDescending(avaliacao => avaliacao.Id),
+            // Resenhas sem nota vão para o fim; em DESC o PostgreSQL colocaria NULL primeiro.
+            OrdenacaoAvaliacoes.MaiorNota => consulta.OrderBy(avaliacao => avaliacao.Score == null)
+                .ThenByDescending(avaliacao => avaliacao.Score)
+                .ThenByDescending(avaliacao => avaliacao.CreatedAt)
+                .ThenByDescending(avaliacao => avaliacao.Id),
+            _ => consulta.OrderByDescending(avaliacao => avaliacao.CreatedAt)
+                .ThenByDescending(avaliacao => avaliacao.Id),
+        };
         var items = await Projetar(ordenada.Skip(offset).Take(limit), usuarioId).ToArrayAsync(ct);
         return new PaginaAvaliacoesDto(items, limit, offset, total);
     }

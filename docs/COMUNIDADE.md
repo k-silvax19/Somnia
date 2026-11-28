@@ -62,8 +62,17 @@ de usuário, credenciais, sessões ou preferências de segurança da conta.
 Nome e username refletem o perfil atual; resenha é texto simples e deve ser
 exibida com escape no frontend.
 
-Ordenação por criação decrescente e ID da avaliação decrescente para
-desempatar. Não é a data da última edição nem a data de uma escuta.
+`sort` escolhe a ordenação; valores fora da lista retornam `400` no campo `sort`:
+
+| `sort` | Ordem |
+| --- | --- |
+| `recent` (padrão da API) | Criação decrescente e ID decrescente para desempatar |
+| `popular` | Quantidade de curtidas decrescente; empates por criação e ID |
+| `top` | Nota decrescente, com resenhas sem nota no fim; empates por criação e ID |
+
+As abas "Seguindo" e "Para você" da página inicial abrem com `popular`
+("Mais curtidas") e permitem trocar para "Mais recentes" ou "Maior nota".
+A data usada é a de criação, não a da última edição nem a de uma escuta.
 Offset além do total retorna `200` com `items: []`. Total e página são
 consultas separadas e podem refletir instantes diferentes sob concorrência.
 Novas avaliações/exclusões também podem deslocar páginas entre requisições.

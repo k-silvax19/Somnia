@@ -11,6 +11,7 @@ import {
   MusicRecommendation,
   Page,
   Review,
+  ReviewSort,
   UserSearchResult,
   coverUrl,
   musicKey,
@@ -58,11 +59,11 @@ export class HomeApi {
       timeout: 15_000,
     });
   }
-  reviews(tab: 'following' | 'discover', offset: number) {
+  reviews(tab: 'following' | 'discover', offset: number, sort: ReviewSort = 'popular') {
     return this.http.get<Page<Review>>(
       `${this.base}/${tab === 'following' ? 'feed' : 'discover'}`,
       {
-        params: { limit: 10, offset },
+        params: { limit: 10, offset, sort },
         timeout: 15_000,
       },
     );

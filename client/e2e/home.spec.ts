@@ -200,6 +200,28 @@ test('review cards show the author photo and share its request', async ({ page, 
   expect(avatarRequests).toBe(1);
 });
 
+test('timelines open with most liked first and keep the chosen sort across tabs', async ({
+  page,
+  context,
+}) => {
+  const calls = await fixture(context);
+  const timeline = () =>
+    calls.filter((call) => call.startsWith('/api/feed') || call.startsWith('/api/discover'));
+  await page.goto('/inicio');
+  const sort = page.getByLabel('Ordenar avaliações');
+  await expect(sort).toHaveValue('popular');
+  await expect.poll(() => timeline().at(-1)).toContain('/api/discover?');
+  expect(timeline().at(-1)).toContain('sort=popular');
+
+  await sort.selectOption('recent');
+  await expect.poll(() => timeline().at(-1)).toContain('sort=recent');
+  await page.getByRole('button', { name: 'Seguindo' }).click();
+  await expect.poll(() => timeline().at(-1)).toMatch(/^\/api\/feed\?.*sort=recent/);
+
+  await sort.selectOption('top');
+  await expect.poll(() => timeline().at(-1)).toMatch(/^\/api\/feed\?.*sort=top/);
+});
+
 test('empty feed invites discovery without fake reviews', async ({ page, context }) => {
   await fixture(context);
   await page.route('**/api/feed?*', (route) => route.fulfill({ json: pageData([]) }));

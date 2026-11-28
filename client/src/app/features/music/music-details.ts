@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { LucideExternalLink } from '@lucide/angular';
 import { Subscription } from 'rxjs';
-import { MusicReference, Review, coverUrl, spotifyUrl } from '../home/home.models';
+import { MusicReference, Review, ReviewSort, coverUrl, spotifyUrl } from '../home/home.models';
 import { ReviewCard } from '../home/review-card';
 import { HomeApi } from '../home/home-api';
 import { Icon } from '../../shared/icon';
@@ -32,7 +32,7 @@ export class MusicDetailsView implements OnInit {
   protected readonly loaded = signal(false);
   protected readonly loading = signal(false);
   protected readonly reviewError = signal('');
-  protected readonly reviewSort = signal<'recent' | 'popular'>('recent');
+  protected readonly reviewSort = signal<ReviewSort>('recent');
   protected readonly hasMore = signal(false);
   protected readonly writing = signal(false);
   protected readonly retryAppend = signal(false);
@@ -153,7 +153,7 @@ export class MusicDetailsView implements OnInit {
     this.hasMore.set(false);
     this.loadReviews();
   }
-  protected setReviewSort(sort: 'recent' | 'popular') {
+  protected setReviewSort(sort: ReviewSort) {
     if (this.reviewSort() === sort) return;
     this.reviewSort.set(sort);
     this.reviews.set([]);

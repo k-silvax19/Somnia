@@ -27,9 +27,11 @@ import {
   MusicRecommendation,
   MusicReference,
   Review,
+  ReviewSort,
   UserSearchResult,
   coverUrl,
   musicKey,
+  reviewSortOptions,
   spotifyUrl,
 } from './home.models';
 import { ReviewCard } from './review-card';
@@ -60,6 +62,8 @@ export class HomePage {
   protected readonly loggingOut = signal(false);
   protected readonly menuOpen = signal(false);
   protected readonly tab = signal<'following' | 'discover'>('discover');
+  protected readonly sortOptions = reviewSortOptions;
+  protected readonly sort = signal<ReviewSort>('popular');
   protected readonly reviews = signal<Review[]>([]);
   protected readonly loading = signal(false);
   protected readonly feedError = signal('');
@@ -213,6 +217,12 @@ export class HomePage {
     this.loadFeed();
   }
 
+  protected selectSort(sort: ReviewSort): void {
+    if (this.sort() === sort || !this.sortOptions.some((option) => option.value === sort)) return;
+    this.sort.set(sort);
+    this.loadFeed();
+  }
+
   protected loadFeed(more = false): void {
     if (this.feedWait() || (more && this.loading())) return;
     this.feedRequest?.unsubscribe();
@@ -238,7 +248,7 @@ export class HomePage {
     }
     this.loading.set(true);
     this.feedError.set('');
-    this.feedRequest = this.api.reviews(this.tab(), this.offset).subscribe({
+    this.feedRequest = this.api.reviews(this.tab(), this.offset, this.sort()).subscribe({
       next: (page) => {
         const previous = more ? this.reviews() : [];
         const ids = new Set(previous.map((review) => review.id));
