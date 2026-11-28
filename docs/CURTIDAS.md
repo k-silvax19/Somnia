@@ -23,9 +23,11 @@ As respostas de avaliações incluem:
 ## Ordenação por item
 
 `GET /api/catalog/{provider}/{type}/{externalId}/reviews` aceita `sort=recent`
-(padrão) e `sort=popular`. `popular` ordena pela quantidade de curtidas,
-decrescente; empates usam data de criação e ID, ambos decrescentes. A página do
-item permite alternar entre as avaliações recentes e as mais curtidas.
+(padrão), `sort=popular` e `sort=top`. `popular` ordena pela quantidade de
+curtidas, decrescente; `top` ordena pela nota, deixando resenhas sem nota no fim.
+Empates usam data de criação e ID, ambos decrescentes. A página do item permite
+alternar entre as avaliações recentes, as mais curtidas e as de maior nota.
+Feed e descoberta aceitam o mesmo parâmetro (ver [Comunidade](COMUNIDADE.md)).
 
 ## Persistência
 

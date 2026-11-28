@@ -84,12 +84,16 @@ public interface IRepositorioAvaliacao
     Task<PaginaAvaliacoesDto> ListarDescobertaAsync(int limit, int offset, CancellationToken ct);
     Task<PaginaAvaliacoesDto> ListarDescobertaAsync(Guid usuarioId, int limit, int offset, CancellationToken ct) =>
         ListarDescobertaAsync(limit, offset, ct);
+    Task<PaginaAvaliacoesDto> ListarFeedAsync(Guid usuarioId, int limit, int offset,
+        OrdenacaoAvaliacoes ordenacao, CancellationToken ct) => ListarFeedAsync(usuarioId, limit, offset, ct);
+    Task<PaginaAvaliacoesDto> ListarDescobertaAsync(Guid usuarioId, int limit, int offset,
+        OrdenacaoAvaliacoes ordenacao, CancellationToken ct) => ListarDescobertaAsync(usuarioId, limit, offset, ct);
     Task<IReadOnlyList<RecomendacaoMusicalDto>> ListarRecomendacoesAsync(int limit, CancellationToken ct);
     Task<ResultadoCurtidaAvaliacao> AlterarCurtidaAsync(Guid avaliacaoId, Guid usuarioId, bool curtir, CancellationToken ct) =>
         Task.FromResult(ResultadoCurtidaAvaliacao.AvaliacaoInexistente);
 }
 
-public enum OrdenacaoAvaliacoes { Recentes, MaisCurtidas }
+public enum OrdenacaoAvaliacoes { Recentes, MaisCurtidas, MaiorNota }
 public enum ResultadoCurtidaAvaliacao { Sucesso, AvaliacaoInexistente }
 
 public static class RegrasAvaliacao
@@ -98,9 +102,15 @@ public static class RegrasAvaliacao
     public const int LimiteMaximo = 50;
     public static IEnumerable<ErroValidacao> ValidarOrdenacao(string? ordenacao)
     {
-        if (ordenacao is not ("recent" or "popular"))
-            yield return new("sort", "Use recent ou popular.");
+        if (ordenacao is not ("recent" or "popular" or "top"))
+            yield return new("sort", "Use recent, popular ou top.");
     }
+    public static OrdenacaoAvaliacoes InterpretarOrdenacao(string? ordenacao) => ordenacao switch
+    {
+        "popular" => OrdenacaoAvaliacoes.MaisCurtidas,
+        "top" => OrdenacaoAvaliacoes.MaiorNota,
+        _ => OrdenacaoAvaliacoes.Recentes,
+    };
     public static string? NormalizarResenha(string? review) => string.IsNullOrWhiteSpace(review) ? null : review.Trim();
 
     public static IEnumerable<ErroValidacao> ValidarConteudo(int? score, string? review)

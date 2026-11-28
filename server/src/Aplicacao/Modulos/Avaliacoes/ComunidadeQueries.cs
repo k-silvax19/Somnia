@@ -5,10 +5,16 @@ using Somnia.Dominio.Modulos.Avaliacoes;
 
 namespace Somnia.Aplicacao.Modulos.Avaliacoes;
 
-public sealed record ListarFeedQuery(Guid UsuarioId, int Limit, int Offset) : IRequest<Result<PaginaAvaliacoesDto>>;
-public sealed record ListarDescobertaQuery(Guid UsuarioId, int Limit, int Offset) : IRequest<Result<PaginaAvaliacoesDto>>
+public sealed record ListarFeedQuery(Guid UsuarioId, int Limit, int Offset, string Sort)
+    : IRequest<Result<PaginaAvaliacoesDto>>
 {
-    public ListarDescobertaQuery(int limit, int offset) : this(Guid.Empty, limit, offset) { }
+    public ListarFeedQuery(Guid usuarioId, int limit, int offset) : this(usuarioId, limit, offset, "recent") { }
+}
+public sealed record ListarDescobertaQuery(Guid UsuarioId, int Limit, int Offset, string Sort)
+    : IRequest<Result<PaginaAvaliacoesDto>>
+{
+    public ListarDescobertaQuery(Guid usuarioId, int limit, int offset) : this(usuarioId, limit, offset, "recent") { }
+    public ListarDescobertaQuery(int limit, int offset) : this(Guid.Empty, limit, offset, "recent") { }
 }
 public sealed record ListarRecomendacoesQuery(int Limit) : IRequest<Result<IReadOnlyList<RecomendacaoMusicalDto>>>;
 
@@ -17,10 +23,14 @@ public sealed class ListarFeedQueryHandler(IRepositorioAvaliacao repositorio)
 {
     public async Task<Result<PaginaAvaliacoesDto>> Handle(ListarFeedQuery query, CancellationToken ct)
     {
-        var erros = RegrasAvaliacao.ValidarPagina(query.Limit, query.Offset).ToArray();
+        var erros = RegrasAvaliacao.ValidarPagina(query.Limit, query.Offset)
+            .Concat(RegrasAvaliacao.ValidarOrdenacao(query.Sort)).ToArray();
         if (erros.Length > 0)
             return Result.Fail<PaginaAvaliacoesDto>(Erros.Validacao(erros));
-        return Result.Ok(await repositorio.ListarFeedAsync(query.UsuarioId, query.Limit, query.Offset, ct));
+        var ordenacao = RegrasAvaliacao.InterpretarOrdenacao(query.Sort);
+        return Result.Ok(ordenacao == OrdenacaoAvaliacoes.Recentes
+            ? await repositorio.ListarFeedAsync(query.UsuarioId, query.Limit, query.Offset, ct)
+            : await repositorio.ListarFeedAsync(query.UsuarioId, query.Limit, query.Offset, ordenacao, ct));
     }
 }
 
@@ -29,10 +39,14 @@ public sealed class ListarDescobertaQueryHandler(IRepositorioAvaliacao repositor
 {
     public async Task<Result<PaginaAvaliacoesDto>> Handle(ListarDescobertaQuery query, CancellationToken ct)
     {
-        var erros = RegrasAvaliacao.ValidarPagina(query.Limit, query.Offset).ToArray();
+        var erros = RegrasAvaliacao.ValidarPagina(query.Limit, query.Offset)
+            .Concat(RegrasAvaliacao.ValidarOrdenacao(query.Sort)).ToArray();
         if (erros.Length > 0)
             return Result.Fail<PaginaAvaliacoesDto>(Erros.Validacao(erros));
-        return Result.Ok(await repositorio.ListarDescobertaAsync(query.UsuarioId, query.Limit, query.Offset, ct));
+        var ordenacao = RegrasAvaliacao.InterpretarOrdenacao(query.Sort);
+        return Result.Ok(ordenacao == OrdenacaoAvaliacoes.Recentes
+            ? await repositorio.ListarDescobertaAsync(query.UsuarioId, query.Limit, query.Offset, ct)
+            : await repositorio.ListarDescobertaAsync(query.UsuarioId, query.Limit, query.Offset, ordenacao, ct));
     }
 }
 

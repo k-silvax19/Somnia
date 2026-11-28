@@ -171,6 +171,18 @@
           Para você
         </button>
         @if (!searchActive()) {
+          <label class="sr-only" for="feed-sort">Ordenar avaliações</label>
+          <select
+            id="feed-sort"
+            class="feed-sort"
+            [value]="sort()"
+            [disabled]="feedWait() > 0"
+            (change)="selectSort($any($event.target).value)"
+          >
+            @for (option of sortOptions; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
           <button class="refresh" (click)="loadFeed()" [disabled]="loading() || feedWait() > 0">
             Atualizar
           </button>

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { defer, map, of, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { apiError } from '../../core/http/api-error';
-import { MusicItem, MusicReference, Page, Review, musicKey } from '../home/home.models';
+import { MusicItem, MusicReference, Page, Review, ReviewSort, musicKey } from '../home/home.models';
 import { SpotifyCatalogCache } from '../home/spotify-cache';
 
 export interface MusicDetails extends MusicItem {
@@ -82,7 +82,7 @@ export class MusicApi {
         );
     });
   }
-  reviews(item: MusicReference, offset = 0, sort: 'recent' | 'popular' = 'recent') {
+  reviews(item: MusicReference, offset = 0, sort: ReviewSort = 'recent') {
     return this.http.get<ItemReviews>(
       `${this.base}/catalog/${encodeURIComponent(item.provider)}/${item.type}/${encodeURIComponent(item.externalId)}/reviews`,
       { params: { limit: 10, offset, sort }, timeout: 15_000 },

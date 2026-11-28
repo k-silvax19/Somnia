@@ -88,6 +88,7 @@
           <select id="review-sort" [value]="reviewSort()" (change)="setReviewSort($any($event.target).value)">
             <option value="recent">Mais recentes</option>
             <option value="popular">Mais curtidas</option>
+            <option value="top">Maior nota</option>
           </select>
           <button
             class="refresh"
