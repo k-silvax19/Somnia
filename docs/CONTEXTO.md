@@ -1,15 +1,16 @@
 # Somnia — contexto e próximos passos
 
-Atualizado em **15/11/2026**. Este documento registra o estado da implementação,
+Atualizado em **28/11/2026**. Este documento registra o estado da implementação,
 as decisões da conversa e o ponto de retomada. Atualize-o ao concluir cada
 etapa para não confundir requisitos planejados com código já entregue.
 
 ## Ponto de retomada
 
-**Autenticação, perfis, avatar assíncrono, catálogo Spotify, avaliações,
-médias, histórico, relações, feed e descoberta estão implementados no backend.
-O frontend integra esses fluxos. Próxima etapa: tratar os feedbacks de uso real,
-homologar a experiência completa e preparar o piloto.**
+**Todos os fluxos do MVP estão implementados e publicados no Azure (API no App
+Service, frontend no Static Web Apps, banco PostgreSQL no Neon). Curtidas,
+compartilhamento, pesquisa de usuários, recomendações e "lembrar login" também
+foram entregues. Próxima etapa: homologar a experiência completa no ambiente
+publicado e fechar as decisões do piloto ([PILOTO.md](PILOTO.md)).**
 
 O diário privado permanece fora do escopo. Não criar entidade de escuta,
 datas de escuta ou tela de diário. Premium permanece posterior ao piloto.
@@ -17,15 +18,19 @@ datas de escuta ou tela de diário. Premium permanece posterior ao piloto.
 | Área | Estado |
 | --- | --- |
 | Cadastro, login, JWT, refresh e logout | Implementados e testados |
-| Perfil e avatar assíncrono | Implementados e testados |
+| Perfil e avatar | Implementados; no deploy a API normaliza o avatar na própria requisição (sem RabbitMQ/Worker) |
+| Lembrar login e restauração após recarregar | Implementados (PRs #29–#31) |
 | Catálogo Spotify real | Implementado e validado anteriormente com Spotify real e no Swagger |
 | Avaliações de álbuns/faixas | CRUD autenticado e autoria implementados |
 | Médias e quantidade de notas | Calculadas no SQL a partir das notas atuais |
 | Histórico no perfil | Implementado, paginado e com desempate estável |
 | Seguir/deixar de seguir, contagens e listas | Implementados |
 | Feed e descoberta | Implementados, autenticados e paginados |
-| Frontend de autenticação, catálogo, avaliações, perfis e relações | Implementado; homologação completa pendente |
-| Deploy | Pendente |
+| Curtidas e ordenação "mais curtidas" | Implementadas ([CURTIDAS.md](CURTIDAS.md)) |
+| Compartilhamento de avaliação em PNG | Implementado ([COMPARTILHAMENTO.MD](COMPARTILHAMENTO.MD)) |
+| Pesquisa de usuários e recomendações | Implementadas |
+| Frontend completo | Implementado; homologação completa pendente |
+| Deploy | Publicado no Azure + Neon; actions dos workflows fixadas por SHA após a auditoria de 23/11 |
 | Premium | Fora da entrega do MVP gratuito |
 
 ## Como trabalhar neste projeto
@@ -34,9 +39,8 @@ datas de escuta ou tela de diário. Premium permanece posterior ao piloto.
 - Entregar mudanças por pull requests para revisão do usuário, em branches
   próprias, sem fazer merge automaticamente. Commits são a base técnica dos
   PRs; usar `add: descrição em português` e `fix: descrição em português`.
-- Base desta entrega: `origin/feat/avaliacoes`, onde os PRs #1, #2 e #3 já
-  foram integrados pelo usuário. Nova branch: `feat/feed-descoberta`; abrir PR
-  para `feat/avaliacoes`, preservando as entregas revisadas.
+- Base atual: `main`. Cada entrega sai de uma branch própria a partir de
+  `origin/main` e volta por PR para `main`. Push em `main` dispara o deploy.
   Conferir branch e `git status` ao retomar.
 - Seguir a organização das quatro camadas já existentes. O Worker é um host
   separado; não substitui essa separação.
@@ -288,7 +292,7 @@ o acesso que existia naquele momento, sem garantir quotas futuras.
   com média/quantidade e `myReview` do titular, independente da página.
   Sem notas: `average: null`, `count: 0`.
 - Titular obtido do JWT; consultas autenticadas; alteração alheia dá `404`.
-- Unicidade no SQL Server por titular/provedor/tipo/ID, inclusive sob concorrência.
+- Unicidade no banco por titular/provedor/tipo/ID, inclusive sob concorrência.
   Collation binária mantém IDs externos sensíveis a maiúsculas.
 - Nota 0–100 ou ausente; resenha até 5.000 caracteres; conteúdo totalmente vazio
   rejeitado. PUT substitui os dois campos; exclusão física.
@@ -360,7 +364,28 @@ o acesso que existia naquele momento, sem garantir quotas futuras.
 
 ## Próximos passos em ordem
 
-### Atualização de frontend — 14/11/2026
+### Situação em 28/11/2026
+
+Os itens de feedback de performance, cache do catálogo, pesquisa de usuários,
+recomendações, compartilhamento e curtidas foram entregues. O deploy
+Azure/Neon está ativo. A auditoria de 23/11 (`security-audit/`) apontou duas
+actions de deploy referenciadas por tag mutável; elas foram fixadas por SHA.
+
+1. Reproduzir, no ambiente publicado (sem tunnel), o relato de músicas de
+   outros usuários aparecendo como "indisponíveis". Se persistir, verificar
+   IDs externos, quota do Spotify no App Service e o carregamento das avaliações.
+2. Confirmar no ambiente publicado que os bugs visuais (ícones da navbar ao
+   entrar no perfil e avatar padrão piscando na troca de rotas) não voltam.
+3. Homologar fluxos completos em 360 px/desktop, teclado, foco, rótulos,
+   erros e critérios de aceite do PRD — inclusive upload de avatar no Azure.
+4. Fechar as decisões do piloto em [PILOTO.md](PILOTO.md): acesso ao cadastro,
+   exclusão de conta (avaliações, relações e curtidas), backups/restauração do
+   Neon, grupo piloto e canal de feedback.
+5. Endurecimento opcional: headers de segurança no Static Web Apps
+   (`staticwebapp.config.json`) e confirmação de e-mail antes de usá-lo em
+   recuperação de conta.
+
+### Atualização de frontend — 14/11/2026 (histórico)
 
 Autenticação Angular concluída no PR #5. A tela `/inicio` agora integra feed,
 descoberta, paginação, busca de álbuns/músicas e resumo da conta, seguindo a
@@ -435,7 +460,6 @@ novo build Linux nessa etapa. Não apagar volumes de banco nem executar
 limpeza global do Docker para repetir testes. O procedimento específico de
 recuperação e o builder isolado estão em Mensageria.
 
-O projeto ainda não está integralmente homologado. Avaliações, histórico,
-médias, relações, feed e descoberta foram implementados no backend. O frontend
-integra autenticação, início, busca, detalhes, avaliações e consultas da comunidade;
-a continuidade é **homologação completa e preparação do piloto**.
+O projeto ainda não está integralmente homologado. Backend e frontend cobrem
+todo o MVP e estão publicados no Azure; a continuidade é **homologação no
+ambiente publicado e preparação do piloto**.
