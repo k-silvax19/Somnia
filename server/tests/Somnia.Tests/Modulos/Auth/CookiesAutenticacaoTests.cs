@@ -30,7 +30,11 @@ public sealed class CookiesAutenticacaoTests
         var cookie = context.Response.Headers.SetCookie.Single(x => x!.StartsWith(CookiesAutenticacao.RefreshCookie))!;
         Assert.Contains("secure", cookie);
         Assert.Contains("httponly", cookie);
-        Assert.Contains("samesite=strict", cookie);
+        // Frontend (Static Web Apps) e API (App Service) ficam em sites diferentes: o refresh precisa
+        // de SameSite=None, compensado por Secure, prefixo __Host- (sem Domain) e CSRF assinado.
+        Assert.Contains("samesite=none", cookie);
+        Assert.StartsWith("__Host-", cookie);
+        Assert.DoesNotContain("domain=", cookie);
         Assert.Contains("path=/", cookie);
         var json = JsonSerializer.Serialize(body, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         Assert.False(JsonDocument.Parse(json).RootElement.TryGetProperty("refreshToken", out _));
